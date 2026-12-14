@@ -98,6 +98,10 @@ export class PgStore implements DebateStore {
     return new PgStore(new Pool({ connectionString: url, max: 10 }));
   }
 
+  async ping(): Promise<void> {
+    await this.pool.query('SELECT 1');
+  }
+
   async init(): Promise<void> {
     for (const stmt of SCHEMA_SQL.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) {
       await this.pool.query(stmt);

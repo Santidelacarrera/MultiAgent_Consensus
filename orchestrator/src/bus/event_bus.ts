@@ -26,6 +26,8 @@ export interface EventBus {
   expire(stream: string, ttlSeconds: number): Promise<void>;
   /** Historial completo del stream (XRANGE). */
   history(stream: string): Promise<BusMessage[]>;
+  /** Comprueba que el bus responde (readiness). Opcional: sin él se asume disponible. */
+  ping?(): Promise<void>;
   close(): Promise<void>;
 }
 

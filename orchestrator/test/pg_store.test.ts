@@ -50,6 +50,11 @@ describe.each(stores)('%s — contrato DebateStore', (_name, make) => {
   });
   afterEach(async () => store.close());
 
+  it('ping() responde mientras la conexión está viva', async () => {
+    // ping es opcional (MemoryStore no lo necesita): si existe, debe resolver
+    if (store.ping) await expect(store.ping()).resolves.toBeUndefined();
+  });
+
   it('upsert y lectura de debates con minuta y resultado', async () => {
     const h = await makeHarness();
     const result = await h.engine.run('d1', CLEAN_PR());

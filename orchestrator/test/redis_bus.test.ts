@@ -89,3 +89,12 @@ describe('retención de streams', () => {
     await bus.close();
   });
 });
+
+describe('ping (readiness)', () => {
+  it('responde cuando Redis está disponible', async () => {
+    if (!redis) return;
+    const bus = new RedisStreamsBus(redis.url, 100);
+    await expect(bus.ping()).resolves.toBeUndefined();
+    await bus.close();
+  });
+});

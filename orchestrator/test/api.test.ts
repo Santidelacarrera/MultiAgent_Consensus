@@ -33,6 +33,21 @@ describe('API HTTP del orquestador', () => {
     await request(app.getHttpServer()).get('/health').expect(200, { status: 'ok', service: 'multiagent-consensus-orchestrator' });
   });
 
+  it('GET /ready → 200 con dependencias sanas, 503 si el almacén no responde', async () => {
+    ({ app } = await boot());
+    await request(app.getHttpServer()).get('/ready').expect(200, { status: 'ready', checks: { bus: 'ok', store: 'ok' } });
+    await app.close();
+    const store = new MemoryStore();
+    (store as unknown as { ping: () => Promise<void> }).ping = () => Promise.reject(new Error('db down'));
+    const mod = await Test.createTestingModule({
+      imports: [AppModule.register({ busBackend: 'memory', busSecret: 'api-test-secret' }, { bus: new MemoryBus(), store })],
+    }).compile();
+    app = mod.createNestApplication();
+    await app.init();
+    const res = await request(app.getHttpServer()).get('/ready').expect(503);
+    expect(res.body).toEqual({ status: 'unavailable', checks: { bus: 'ok', store: 'error' } });
+  });
+
   it('envía cabeceras de seguridad y no revela el framework', async () => {
     ({ app } = await boot());
     const res = await request(app.getHttpServer()).get('/health').expect(200);
