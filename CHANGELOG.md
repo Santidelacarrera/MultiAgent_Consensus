@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+### Cuarta ronda
+- CLI de demostración: `--title "Mi PR" fichero.diff` tomaba el título como nombre de fichero; ahora el orden de los
+  argumentos no importa, `--title=...` también vale y una opción desconocida, un `--title` sin valor o un fichero que
+  no existe dan un error claro con código `2`. El CLI se puede probar sin lanzar un proceso (`runCli` devuelve el código).
+- Tests nuevos: CLI, invariantes de la ronda de revisión (no se puede borrar un hallazgo previo, subir su severidad ni
+  colar un hallazgo tardío crítico) y detectores del arquitecto de clases "dios" y cadenas de comprobaciones de tipo.
+
 ### Tercera ronda
 - `npm audit` sin avisos: `overrides` llevan `glob` y `minimatch` (usados sólo por Jest y la cobertura) a versiones
   corregidas; desaparecen los 18 avisos moderados de herramientas de desarrollo.

@@ -86,7 +86,8 @@ npx ts-node orchestrator/src/cli.ts examples/risky_secret.diff --title "Añade c
 ```
 
 El CLI ejecuta el debate completo con un bus en memoria y escribe la minuta en stdout. Código de salida:
-`0` aprobado · `1` rechazado · `3` escalado a humano. En `examples/` hay cuatro diffs que cubren los tres desenlaces.
+`0` aprobado · `1` rechazado · `3` escalado a humano · `2` error de uso o de lectura del diff. Añade `--json`
+para obtener el resultado completo en JSON. En `examples/` hay cuatro diffs que cubren los tres desenlaces.
 
 ### Stack completo (Docker Compose)
 

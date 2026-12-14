@@ -136,6 +136,44 @@ describe('ArchitectAgent', () => {
     expect(ids(r.findings)).toEqual(expect.arrayContaining(['debt-markers', 'suppression']));
   });
 
+  it('detecta clases "dios" en TypeScript y Python (umbrales configurables)', async () => {
+    const strict = new ArchitectAgent({ thresholds: { godClassMethods: 3 } });
+    const ts = makePr([
+      {
+        path: 'src/svc.ts',
+        isNew: true,
+        added: ['export class OrderService {', '  a() { return "}"; }', '  b(x: number): number { return x; }', '  async c() {}', '  if (x) {}', '}'],
+      },
+      { path: 'src/svc.test.ts', added: ['t'] },
+    ]);
+    const tsGod = (await strict.position(ts)).findings.find((x) => x.id.includes('god-class'))!;
+    expect(tsGod.title).toMatch(/OrderService \(3 métodos/);
+    const py = makePr([
+      {
+        path: 'app/svc.py',
+        isNew: true,
+        added: ['class Repo:', '    def a(self):', '        pass', '    async def b(self):', '        pass', '    def c(self):', '        pass', 'x = 1'],
+      },
+      { path: 'tests/test_svc.py', added: ['t'] },
+    ]);
+    const pyGod = (await strict.position(py)).findings.find((x) => x.id.includes('god-class'))!;
+    expect(pyGod.title).toMatch(/Repo \(3 métodos, 7 líneas\)/);
+    // Con los umbrales por defecto la misma clase no se marca.
+    expect(ids((await agent.position(py)).findings)).not.toContain('god-class');
+  });
+
+  it('detecta cadenas de comprobaciones de tipo (OCP) sólo desde 4 casos', async () => {
+    const checks = ['if (s instanceof Circle) a();', 'else if (s instanceof Square) b();', 'else if (s instanceof Tri) c();', 'else if (s instanceof Hex) d();'];
+    const four = makePr([{ path: 'src/area.ts', added: checks }, { path: 'src/area.test.ts', added: ['t'] }]);
+    const f = (await agent.position(four)).findings.find((x) => x.id.includes('type-switch'))!;
+    expect(f.category).toBe('ocp');
+    expect(f.evidence).toHaveLength(3);
+    const three = makePr([{ path: 'src/area.ts', added: checks.slice(0, 3) }, { path: 'src/area.test.ts', added: ['t'] }]);
+    expect(ids((await agent.position(three)).findings)).not.toContain('type-switch');
+    const py = makePr([{ path: 'app/area.py', added: ['if isinstance(s, A): a()', 'elif isinstance(s, B): b()', 'elif type(s) is C: c()', 'elif isinstance(s, D): d()'] }, { path: 'tests/test_area.py', added: ['t'] }]);
+    expect(ids((await agent.position(py)).findings)).toContain('type-switch');
+  });
+
   it('PR enorme se marca a nivel de PR y no supera severidad medium', async () => {
     const pr = makePr([{ path: 'data/blob.json', isNew: true, added: Array.from({ length: 1600 }, (_, i) => `"k${i}": ${i},`) }]);
     const f = (await agent.position(pr)).findings.find((x) => x.id.includes('oversized-pr'))!;
