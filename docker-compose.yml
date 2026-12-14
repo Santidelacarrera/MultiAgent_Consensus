@@ -106,7 +106,8 @@ services:
 
   ollama:
     profiles: ["ollama"]
-    image: ollama/ollama:latest
+    # Versión fija para builds reproducibles; Dependabot propone las actualizaciones
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.22}
     volumes:
       - ollama-data:/root/.ollama
     restart: unless-stopped

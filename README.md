@@ -449,6 +449,7 @@ Variables del **orquestador**:
 | `LLM_PROVIDER` | `none` | `none` · `claude` · `ollama` |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | — / `claude-sonnet-5-5` | Proveedor Claude |
 | `OLLAMA_HOST`, `OLLAMA_MODEL` | `http://localhost:11434` / `llama3.1` | Proveedor Ollama |
+| `OLLAMA_IMAGE_TAG` | `0.40.22` | Versión de la imagen de Ollama en `docker compose` (perfil `ollama`) |
 
 Los valores numéricos se validan al arrancar: un decimal o un valor fuera de rango detiene el proceso con un mensaje claro
 en lugar de recortarse en silencio.
@@ -456,6 +457,8 @@ en lugar de recortarse en silencio.
 Variables del **gatekeeper**: ver `.env.example` (`GITHUB_*`, `GITLAB_*`, `GATEKEEPER_AUTO_MERGE`,
 `GATEKEEPER_REQUEST_CHANGES`, `GATEKEEPER_SENIOR_REVIEWERS`, `DEBATE_TIMEOUT_S`, `ORCHESTRATOR_PUBLIC_URL`,
 `GATEKEEPER_MAX_BODY_BYTES`: tamaño máximo de un webhook, 25 MiB por defecto; más grande → `413`).
+`GATEKEEPER_MERGE_METHOD` admite `merge`, `squash` (por defecto) o `rebase`; como en el orquestador, un valor no válido
+detiene el arranque con un mensaje claro.
 
 ---
 
