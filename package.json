@@ -19,7 +19,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

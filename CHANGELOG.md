@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+### Cambiado
+- Versión mínima de Node.js: 22 (`engines` en `package.json`). Node 20 dejó de recibir actualizaciones en abril de 2026;
+  la CI prueba Node 22 y 24 y la imagen Docker ya usaba Node 22.
+
 ### Segunda ronda
 - `GET /ready`: comprobación de disponibilidad que hace `PING` a Redis y `SELECT 1` a PostgreSQL (2 s máximo cada una)
   y responde `503` si alguna falla; `docker compose` la usa como healthcheck del orquestador.

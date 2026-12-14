@@ -76,6 +76,8 @@ decide si el cambio se **aprueba**, se **rechaza** o se **escala a un ingeniero 
 
 ## Inicio rápido
 
+Requisitos: Node.js 22 o superior (`.nvmrc`) y, para el gatekeeper y `rag_consensus`, Python 3.11 o superior.
+
 ### Demo local (sin Redis, sin Postgres, sin red)
 
 ```bash
