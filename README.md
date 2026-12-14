@@ -98,7 +98,7 @@ docker compose --profile ollama up --build
 | Servicio       | Puerto | Función                                                    |
 |----------------|--------|------------------------------------------------------------|
 | `gatekeeper`   | 8000   | Webhooks `/webhooks/github` y `/webhooks/gitlab`           |
-| `orchestrator` | 3000   | API REST del debate (`/v1/debates`), `/health`             |
+| `orchestrator` | 3000   | API REST del debate (`/v1/debates`), `/health`, `/ready`   |
 | `redis`        | —      | Redis Streams: mensajería asíncrona entre agentes          |
 | `postgres`     | —      | Minutas, log de eventos del debate, métricas de convergencia |
 
@@ -388,7 +388,7 @@ Un fichero ausente o ilegible ⇒ valores por defecto.
 
 ## API del orquestador
 
-Autenticación: cabecera `x-api-key: $ORCHESTRATOR_API_KEY` (o `Authorization: Bearer …`). `/health` es público.
+Autenticación: cabecera `x-api-key: $ORCHESTRATOR_API_KEY` (o `Authorization: Bearer …`). `/health` (vivo) y `/ready` (listo: comprueba Redis y PostgreSQL) son públicos.
 
 | Método | Ruta                              | Descripción                                                                     |
 |--------|-----------------------------------|---------------------------------------------------------------------------------|
@@ -401,6 +401,7 @@ Autenticación: cabecera `x-api-key: $ORCHESTRATOR_API_KEY` (o `Authorization: B
 | GET    | `/dashboard`                      | Dashboard de sólo lectura (HTML estático; pide la API key en el navegador y consulta `/v1/debates/recent`). |
 | GET    | `/v1/debates/recent?limit=`       | Últimos debates (para el dashboard).                                            |
 | GET    | `/metrics`                        | Métricas Prometheus (debates por decisión, expulsiones por tipo, rondas, convergencia media, activos/en cola). |
+| GET    | `/ready`                          | Disponibilidad (público): `200` si el bus y el almacén responden, `503` con el detalle si alguno falla. |
 | POST   | `/v1/debates/:id/resolution`      | Resolución humana `{reviewer, decision: approve\|reject, rationale}` (sólo si `escalated`). |
 
 Cuerpo de `POST /v1/debates`:
@@ -451,7 +452,8 @@ Los valores numéricos se validan al arrancar: un decimal o un valor fuera de ra
 en lugar de recortarse en silencio.
 
 Variables del **gatekeeper**: ver `.env.example` (`GITHUB_*`, `GITLAB_*`, `GATEKEEPER_AUTO_MERGE`,
-`GATEKEEPER_REQUEST_CHANGES`, `GATEKEEPER_SENIOR_REVIEWERS`, `DEBATE_TIMEOUT_S`, `ORCHESTRATOR_PUBLIC_URL`).
+`GATEKEEPER_REQUEST_CHANGES`, `GATEKEEPER_SENIOR_REVIEWERS`, `DEBATE_TIMEOUT_S`, `ORCHESTRATOR_PUBLIC_URL`,
+`GATEKEEPER_MAX_BODY_BYTES`: tamaño máximo de un webhook, 25 MiB por defecto; más grande → `413`).
 
 ---
 

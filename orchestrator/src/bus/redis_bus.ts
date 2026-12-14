@@ -112,6 +112,10 @@ export class RedisStreamsBus implements EventBus {
     });
   }
 
+  async ping(): Promise<void> {
+    await this.cmd.ping();
+  }
+
   async close(): Promise<void> {
     this.closed = true;
     for (const r of this.blockers) r.disconnect();

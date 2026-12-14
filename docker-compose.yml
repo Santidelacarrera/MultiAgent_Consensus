@@ -65,6 +65,16 @@ services:
         condition: service_healthy
     ports:
       - "${ORCHESTRATOR_PORT:-3000}:3000"
+    # /ready comprueba también Redis y PostgreSQL: el gatekeeper sólo arranca con el orquestador operativo
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
 
   gatekeeper:
@@ -82,11 +92,16 @@ services:
       GATEKEEPER_REQUEST_CHANGES: ${GATEKEEPER_REQUEST_CHANGES:-false}
       GATEKEEPER_SENIOR_REVIEWERS: ${GATEKEEPER_SENIOR_REVIEWERS:-}
       DEBATE_TIMEOUT_S: ${DEBATE_TIMEOUT_S:-900}
+      GATEKEEPER_MAX_BODY_BYTES: ${GATEKEEPER_MAX_BODY_BYTES:-26214400}
     depends_on:
       orchestrator:
         condition: service_healthy
     ports:
       - "${GATEKEEPER_PORT:-8000}:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
 
   ollama:

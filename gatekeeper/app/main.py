@@ -41,6 +41,25 @@ def _build(fn: Any) -> Any:
         raise HTTPException(400, f"payload incompleto: falta o es inválido {e}") from e
 
 
+async def read_body_limited(request: Request, limit: int) -> bytes:
+    """Lee el cuerpo sin aceptar más de ``limit`` bytes (413 si se excede)."""
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        try:
+            if int(declared) > limit:
+                raise HTTPException(413, "payload demasiado grande")
+        except ValueError as e:
+            raise HTTPException(400, "Content-Length inválido") from e
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(413, "payload demasiado grande")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def create_app(settings: Settings | None = None, transport: httpx.BaseTransport | None = None) -> FastAPI:
     """Construye la aplicación. `transport` permite inyectar un transporte HTTP (tests)."""
     settings = settings or Settings.from_env(os.environ)
@@ -75,7 +94,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
         secret = settings.github_webhook_secret
         if not secret:
             raise HTTPException(503, "GITHUB_WEBHOOK_SECRET no configurado")
-        raw = await request.body()
+        raw = await read_body_limited(request, settings.max_body_bytes)
         if not verify_github_signature(secret, raw, request.headers.get("x-hub-signature-256", "")):
             raise HTTPException(401, "firma inválida")
         event = request.headers.get("x-github-event", "")
@@ -135,7 +154,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
         if not hmac.compare_digest(token, request.headers.get("x-gitlab-token", "")):
             raise HTTPException(401, "token inválido")
         try:
-            payload: dict[str, Any] = json.loads(await request.body())
+            payload: dict[str, Any] = json.loads(await read_body_limited(request, settings.max_body_bytes))
         except json.JSONDecodeError as e:
             raise HTTPException(400, "JSON inválido") from e
         if not isinstance(payload, dict):

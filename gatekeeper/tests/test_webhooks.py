@@ -309,3 +309,35 @@ def test_gitlab_malformed_payload_returns_400(make_client, world):
     r = c.post("/webhooks/gitlab", content="[]", headers={"x-gitlab-event": "Merge Request Hook", "x-gitlab-token": GL_TOKEN})
     assert r.status_code == 400
     assert world.calls == []
+
+
+# ---------------------------------------------------------------- límite de tamaño del cuerpo → 413
+
+
+def test_oversized_payloads_are_rejected_with_413(make_client, world):
+    c = make_client(max_body_bytes=256)
+    big = pr_payload()
+    big["pull_request"]["body"] = "x" * 1024
+    assert gh_post(c, "pull_request", big).status_code == 413
+    gl_big = mr_payload(extra={"description": "y" * 1024})
+    assert gl_post(c, "Merge Request Hook", gl_big).status_code == 413
+    assert world.calls == []
+
+
+def test_body_limit_without_content_length_and_bad_content_length(make_client):
+    c = make_client(max_body_bytes=16)
+
+    def chunks():
+        yield b"{" + b" " * 32 + b"}"
+
+    r = c.post("/webhooks/gitlab", content=chunks(), headers={"x-gitlab-event": "Merge Request Hook", "x-gitlab-token": GL_TOKEN})
+    assert r.status_code == 413
+    r = c.post("/webhooks/gitlab", content=b"{}", headers={"x-gitlab-event": "Merge Request Hook", "x-gitlab-token": GL_TOKEN, "content-length": "abc"})
+    assert r.status_code in (400, 413)
+
+
+def test_max_body_bytes_from_env():
+    from app.config import Settings
+
+    assert Settings.from_env({"GATEKEEPER_MAX_BODY_BYTES": "1024"}).max_body_bytes == 1024
+    assert Settings.from_env({}).max_body_bytes == 25 * 1024 * 1024

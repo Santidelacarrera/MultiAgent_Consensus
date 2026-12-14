@@ -69,7 +69,8 @@ describe('carga', () => {
       imports: [AppModule.register({ busBackend: 'memory', busSecret: 's', maxConcurrentDebates: 3 }, { bus: new MemoryBus(), store: new MemoryStore(), llm: slowLlm })],
     }).compile();
     const app = mod.createNestApplication();
-    await app.init();
+    // Escucha una sola vez: sin esto supertest abre un servidor por petición y Node avisa de fuga de listeners.
+    await app.listen(0, '127.0.0.1');
     const metrics = app.get(Metrics);
     const read = (name: string) => Number(new RegExp(`${name} (\\d+)`).exec(metrics.render())![1]);
     // Se registra el máximo exacto interceptando los contadores (el muestreo por timers se ve privado de CPU).

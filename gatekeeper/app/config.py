@@ -42,6 +42,8 @@ class Settings:
     debate_timeout_s: float = 900.0
     poll_wait_ms: int = 25_000
     http_timeout_s: float = 60.0
+    #: Tamaño máximo aceptado del cuerpo de un webhook (bytes). GitHub limita sus payloads a 25 MB.
+    max_body_bytes: int = 25 * 1024 * 1024
 
     @staticmethod
     def from_env(env: Mapping[str, str]) -> Settings:
@@ -64,4 +66,5 @@ class Settings:
             debate_timeout_s=float(g("DEBATE_TIMEOUT_S") or 900),
             poll_wait_ms=int(g("POLL_WAIT_MS") or 25_000),
             http_timeout_s=float(g("HTTP_TIMEOUT_S") or 60),
+            max_body_bytes=int(g("GATEKEEPER_MAX_BODY_BYTES") or 25 * 1024 * 1024),
         )

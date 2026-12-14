@@ -22,6 +22,8 @@ export interface DebateStore {
   listEvents(debateId: string): Promise<StoredEvent[]>;
   saveMetric(m: ConvergenceMetric): Promise<void>;
   listMetrics(debateId: string): Promise<ConvergenceMetric[]>;
+  /** Comprueba que el almacén responde (readiness). Opcional: sin él se asume disponible. */
+  ping?(): Promise<void>;
   close(): Promise<void>;
 }
 
