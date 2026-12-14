@@ -41,7 +41,9 @@ export async function startPostgres(): Promise<PgHandle | null> {
             } catch {
               proc.kill('SIGKILL');
             }
-            await Promise.race([new Promise((r) => proc.once('exit', r)), new Promise((r) => setTimeout(r, 5000))]);
+            let timer: NodeJS.Timeout | undefined;
+            await Promise.race([new Promise((r) => proc.once('exit', r)), new Promise((r) => { timer = setTimeout(r, 5000); })]);
+            clearTimeout(timer);
             rmSync(dir, { recursive: true, force: true });
           },
         };

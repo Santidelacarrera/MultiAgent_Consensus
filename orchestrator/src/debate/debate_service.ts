@@ -59,7 +59,7 @@ export class DebateService implements OnModuleInit, BeforeApplicationShutdown {
 
   /** Drena los debates en curso (máx. 30 s) antes de cerrar bus y almacén. */
   async beforeApplicationShutdown(): Promise<void> {
-    await Promise.race([Promise.allSettled([...this.running.values()]), new Promise((r) => setTimeout(r, 30_000))]);
+    await raceWithTimeout(Promise.allSettled([...this.running.values()]), 30_000);
   }
 
   /** Crea (o reutiliza) el debate de un PR en un commit concreto y lo ejecuta en segundo plano. */
@@ -185,7 +185,7 @@ export class DebateService implements OnModuleInit, BeforeApplicationShutdown {
   async get(id: string, waitMs = 0): Promise<DebateRecord> {
     const pending = this.running.get(id);
     if (pending && waitMs > 0) {
-      await Promise.race([pending.catch(() => undefined), new Promise((r) => setTimeout(r, Math.min(waitMs, 120_000)))]);
+      await raceWithTimeout(pending.catch(() => undefined), Math.min(waitMs, 120_000));
     }
     const rec = await this.store.getDebate(id);
     if (!rec) throw new NotFoundError(`debate ${id} no existe`);
@@ -244,6 +244,19 @@ export class DebateService implements OnModuleInit, BeforeApplicationShutdown {
     await this.store.appendEvent(id, 'debate.resolved', { ...resolution }, resolution.at);
     await this.bus.publish(streams.debateEvents(id), { type: 'debate.resolved', ...resolution });
     return updated;
+  }
+}
+
+/**
+ * Espera `p` como máximo `ms` milisegundos. El temporizador se cancela en cuanto `p` termina,
+ * así no mantiene vivo el proceso (antes dejaba hasta 30 s de espera muerta al apagar).
+ */
+async function raceWithTimeout(p: Promise<unknown>, ms: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([p, new Promise<void>((r) => { timer = setTimeout(r, ms); })]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

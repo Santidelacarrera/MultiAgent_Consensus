@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -35,10 +35,10 @@ class OrchestratorClient:
         body: dict[str, Any] = {"pr": payload, "force": force}
         if settings:
             body["settings"] = settings
-        return self._check(self._http.post("/v1/debates", json=body))
+        return cast("dict[str, Any]", self._check(self._http.post("/v1/debates", json=body)))
 
     def get(self, debate_id: str, wait_ms: int = 0) -> dict[str, Any]:
-        return self._check(self._http.get(f"/v1/debates/{debate_id}", params={"waitMs": wait_ms}))
+        return cast("dict[str, Any]", self._check(self._http.get(f"/v1/debates/{debate_id}", params={"waitMs": wait_ms})))
 
     def wait(self, debate_id: str, timeout_s: float) -> dict[str, Any]:
         """Long-polling hasta que el debate deje de estar `running` o venza el plazo."""
@@ -54,12 +54,13 @@ class OrchestratorClient:
                 time.sleep(0.05)
 
     def minutes(self, debate_id: str) -> str:
-        return self._check(self._http.get(f"/v1/debates/{debate_id}/minutes"))
+        return str(self._check(self._http.get(f"/v1/debates/{debate_id}/minutes")))
 
     def history(self, pr_id: str) -> list[dict[str, Any]]:
-        return self._check(self._http.get("/v1/debates", params={"prId": pr_id}))
+        return cast("list[dict[str, Any]]", self._check(self._http.get("/v1/debates", params={"prId": pr_id})))
 
     def resolve(self, debate_id: str, reviewer: str, decision: str, rationale: str) -> dict[str, Any]:
-        return self._check(
-            self._http.post(f"/v1/debates/{debate_id}/resolution", json={"reviewer": reviewer, "decision": decision, "rationale": rationale})
+        return cast(
+            "dict[str, Any]",
+            self._check(self._http.post(f"/v1/debates/{debate_id}/resolution", json={"reviewer": reviewer, "decision": decision, "rationale": rationale})),
         )

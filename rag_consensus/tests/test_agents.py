@@ -3,8 +3,8 @@ from __future__ import annotations
 from rag_consensus import (
     Assessment,
     AssessmentContext,
-    CommitteeAgent,
     CoherenceValidator,
+    CommitteeAgent,
     HallucinationCritic,
     RetrievalResponse,
     TenantSecurityAuditor,
@@ -163,7 +163,7 @@ def test_low_retrieval_scores_are_flagged_only_when_a_floor_is_configured() -> N
 
 
 def test_tenant_constant_matches_fixture() -> None:
-    assert TENANT == REQUEST.tenant_id
+    assert REQUEST.tenant_id == TENANT
 
 
 def test_number_present_elsewhere_in_the_context_does_not_launder_a_swapped_figure() -> None:

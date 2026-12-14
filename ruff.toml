@@ -1,0 +1,21 @@
+# Configuración de ruff para los paquetes Python del repositorio (gatekeeper y rag_consensus).
+target-version = "py311"
+line-length = 160
+extend-exclude = ["**/node_modules", "dist"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+  "E501",   # las líneas largas se controlan con line-length en el formateo, no como error
+  "UP042",  # cambiar (str, Enum) por StrEnum altera str(); se mantiene explícito
+  "SIM905", # listas de palabras escritas como texto + split() son más legibles
+  "B008",   # FastAPI usa llamadas en valores por defecto (Depends/Query)
+  "RUF001", "RUF002", "RUF003",  # el código y los comentarios están en español (acentos, comillas tipográficas)
+]
+
+[lint.per-file-ignores]
+# Corre con el intérprete del motor ContextRAG (otro entorno); se deja tal cual.
+"**/tests/e2e/engine_service.py" = ["RUF100", "E402"]
+
+[lint.isort]
+known-first-party = ["app", "rag_consensus"]

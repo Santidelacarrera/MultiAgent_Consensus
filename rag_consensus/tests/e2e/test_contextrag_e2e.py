@@ -4,8 +4,8 @@ Se omite si no hay checkout del motor / intérprete / PostgreSQL (ver `harness.p
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Iterator
 from dataclasses import replace
-from typing import Callable, Iterator
 
 import pytest
 

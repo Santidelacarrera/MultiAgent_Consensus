@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .config import Settings
 from .models import PrRef, Verdict
@@ -82,7 +83,7 @@ class GateService:
             if view.get("status") == "running":
                 view = self.orchestrator.wait(view["id"], self.settings.debate_timeout_s)
             return self.publish(ref, vcs, view)
-        except Exception as e:  # noqa: BLE001 — frontera de proceso: fallar cerrado
+        except Exception as e:
             log.exception("gate falló para %s", ref.pr_id)
             verdict = Verdict("error", f"Gatekeeper: {type(e).__name__}. Falla cerrado.")
             try:
@@ -93,7 +94,7 @@ class GateService:
                     f"No se pudo emitir un veredicto (`{type(e).__name__}`). El check queda en error y "
                     "**el cambio no debe fusionarse** hasta que se reintente.",
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 log.exception("no se pudo reportar el error de %s", ref.pr_id)
             return verdict
 
@@ -172,6 +173,6 @@ class GateService:
                 return None
             view = self.orchestrator.resolve(target["id"], user, decision, rationale)
             return self.publish(ref, vcs, view)
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("comando falló para %s", ref.pr_id)
             return None

@@ -11,7 +11,7 @@ APPROVED exige TODAS estas condiciones; en cualquier otro caso (incluida la duda
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from collections.abc import Sequence
 
 from .config import ConsensusPolicy
 from .models import AgentFailure, Assessment, ConsensusDecision, Verdict

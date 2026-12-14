@@ -44,7 +44,7 @@ class GitHubClient:
             author=(d.get("user") or {}).get("login", ""),
             base_branch=(d.get("base") or {}).get("ref", ""),
             description=d.get("body") or "",
-            labels=tuple(l["name"] for l in d.get("labels", [])),
+            labels=tuple(lbl["name"] for lbl in d.get("labels", [])),
         )
 
     def get_diff(self, ref: PrRef) -> str:

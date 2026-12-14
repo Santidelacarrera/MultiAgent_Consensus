@@ -4,11 +4,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
-from .audit import AuditSink, LoggingAuditSink, build_record
 from .agents import AssessmentContext, CoherenceValidator, CommitteeAgent, HallucinationCritic, TenantSecurityAuditor
+from .audit import AuditSink, LoggingAuditSink, build_record
 from .client import RetrievalPort
 from .config import ConsensusPolicy
 from .consensus import decide, rejected
@@ -77,7 +77,7 @@ class ConsensusOrchestrator:
         answer: str | None,
         chunk_ids: tuple[str, ...],
         error_code: str | None,
-        engine: "_Engine",
+        engine: _Engine,
     ) -> GuardedAnswer:
         """Audita SIEMPRE antes de entregar: si no se puede dejar traza, no sale la respuesta (fail-closed)."""
         record = build_record(request_id=request_id, tenant_id=request.tenant_id, decision=decision, error_code=error_code, chunk_ids=chunk_ids,
@@ -85,7 +85,7 @@ class ConsensusOrchestrator:
         )
         try:
             self._audit.emit(record)
-        except Exception as e:  # noqa: BLE001 — el destino de auditoría es externo
+        except Exception as e:
             log.error("request=%s tenant=%s audit sink falló (%s) → REJECTED", request_id, request.tenant_id, type(e).__name__)
             failed = ConsensusDecision(Verdict.REJECTED, decision.aggregate_score, decision.assessments, decision.failures, (*decision.reasons, "AUDIT_FAILED"))
             return GuardedAnswer(request_id, Verdict.REJECTED, None, failed, error_code="AUDIT_FAILED")
@@ -97,9 +97,9 @@ class ConsensusOrchestrator:
     async def _run(self, agent: CommitteeAgent, ctx: AssessmentContext) -> Assessment | AgentFailure:
         try:
             result = await asyncio.wait_for(agent.assess(ctx), timeout=self._policy.agent_timeout_s)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return AgentFailure(agent.name, "Timeout")
-        except Exception as e:  # noqa: BLE001 — frontera: un agente defectuoso debe rechazar, no tumbar al orquestador
+        except Exception as e:
             return AgentFailure(agent.name, type(e).__name__)
         if not isinstance(result, Assessment) or result.agent != agent.name:
             return AgentFailure(agent.name, "InvalidAssessment")  # un agente no puede votar en nombre de otro

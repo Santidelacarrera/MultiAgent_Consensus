@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Callable
+from collections.abc import Callable
 
 import httpx
+import pytest
 
 from rag_consensus import (
     COHERENCE,
@@ -20,7 +21,7 @@ from rag_consensus import (
 )
 from rag_consensus.agents import HallucinationCritic, TenantSecurityAuditor
 
-from .helpers import POLICY_TEXT, REQUEST, TENANT, make_client, rag_body, run
+from .helpers import REQUEST, TENANT, make_client, rag_body, run
 
 
 def orchestrator_for(handler: Callable[[httpx.Request], httpx.Response]) -> ConsensusOrchestrator:
@@ -145,10 +146,8 @@ def test_request_is_validated_before_any_network_call() -> None:
         calls.append(1)
         return httpx.Response(200, json=rag_body())
 
-    try:
+    with pytest.raises(ValueError):
         RetrievalRequest(tenant_id="bad tenant!", query="x")
-    except ValueError:
-        pass
     assert calls == []
 
 

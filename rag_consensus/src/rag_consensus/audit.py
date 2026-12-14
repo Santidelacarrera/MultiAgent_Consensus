@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Protocol
 
 from .models import ConsensusDecision, Verdict
@@ -78,7 +78,7 @@ def build_record(
         error_code=error_code,
         chunk_count=len(chunk_ids),
         chunk_ids=chunk_ids[:50],
-        timestamp=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        timestamp=datetime.now(UTC).isoformat(timespec="milliseconds"),
         engine_request_id=engine_request_id,
         engine_error=engine_error,
         engine_http_status=engine_http_status,

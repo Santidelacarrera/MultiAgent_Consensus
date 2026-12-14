@@ -26,7 +26,7 @@ class ServiceSettings:
     policy: ConsensusPolicy = field(default_factory=ConsensusPolicy)
 
     @staticmethod
-    def from_env(env: Mapping[str, str]) -> "ServiceSettings":
+    def from_env(env: Mapping[str, str]) -> ServiceSettings:
         key = env.get("GUARD_SIGNING_KEY", "").encode()
         if len(key) < MIN_KEY_BYTES:
             raise ConfigurationError(f"GUARD_SIGNING_KEY es obligatoria y debe tener ≥ {MIN_KEY_BYTES} bytes")

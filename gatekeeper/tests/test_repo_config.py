@@ -29,7 +29,6 @@ def test_missing_or_invalid_config_uses_defaults(make_client, world):
 def test_gitlab_reads_config_from_target_branch(make_client, world):
     import httpx
 
-    from app.config import Settings
     from app.models import PrRef
     from app.vcs.gitlab import GitLabClient
 
