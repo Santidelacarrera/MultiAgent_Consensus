@@ -92,6 +92,7 @@ def test_settings_from_env():
         ({"DEBATE_TIMEOUT_S": "abc"}, "DEBATE_TIMEOUT_S debe ser un número"),
         ({"DEBATE_TIMEOUT_S": "0"}, "DEBATE_TIMEOUT_S debe ser >= 1"),
         ({"DEBATE_TIMEOUT_S": "nan"}, "DEBATE_TIMEOUT_S debe ser >= 1"),
+        ({"HTTP_TIMEOUT_S": "inf"}, "HTTP_TIMEOUT_S debe ser >= 1"),
         ({"POLL_WAIT_MS": "2.5"}, "POLL_WAIT_MS debe ser un entero"),
         ({"POLL_WAIT_MS": "-1"}, "POLL_WAIT_MS debe ser >= 0"),
         ({"HTTP_TIMEOUT_S": "0.5"}, "HTTP_TIMEOUT_S debe ser >= 1"),

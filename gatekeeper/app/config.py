@@ -1,6 +1,7 @@
 """Configuración del gatekeeper a partir de variables de entorno."""
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -28,7 +29,7 @@ def _num(env: Mapping[str, str], name: str, default: float, *, integer: bool = F
     except ValueError:
         kind = "un entero" if integer else "un número"
         raise ValueError(f"{name} debe ser {kind} (recibido {raw!r})") from None
-    if value != value or value < minimum:  # NaN o fuera de rango
+    if not math.isfinite(value) or value < minimum:  # NaN, infinito o fuera de rango
         raise ValueError(f"{name} debe ser >= {minimum:g} (recibido {raw!r})")
     return value
 
