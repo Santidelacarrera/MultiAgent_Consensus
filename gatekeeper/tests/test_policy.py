@@ -84,3 +84,29 @@ def test_settings_from_env():
     assert s.senior_reviewers == ("alice", "bob")
     assert s.debate_timeout_s == 30
     assert Settings.from_env({}).auto_merge is False
+
+
+@pytest.mark.parametrize(
+    ("env", "message"),
+    [
+        ({"DEBATE_TIMEOUT_S": "abc"}, "DEBATE_TIMEOUT_S debe ser un número"),
+        ({"DEBATE_TIMEOUT_S": "0"}, "DEBATE_TIMEOUT_S debe ser >= 1"),
+        ({"DEBATE_TIMEOUT_S": "nan"}, "DEBATE_TIMEOUT_S debe ser >= 1"),
+        ({"HTTP_TIMEOUT_S": "inf"}, "HTTP_TIMEOUT_S debe ser >= 1"),
+        ({"POLL_WAIT_MS": "2.5"}, "POLL_WAIT_MS debe ser un entero"),
+        ({"POLL_WAIT_MS": "-1"}, "POLL_WAIT_MS debe ser >= 0"),
+        ({"HTTP_TIMEOUT_S": "0.5"}, "HTTP_TIMEOUT_S debe ser >= 1"),
+        ({"GATEKEEPER_MAX_BODY_BYTES": "10"}, "GATEKEEPER_MAX_BODY_BYTES debe ser >= 1024"),
+        ({"GATEKEEPER_MERGE_METHOD": "fast-forward"}, "GATEKEEPER_MERGE_METHOD debe ser uno de merge, squash, rebase"),
+    ],
+)
+def test_settings_from_env_rejects_invalid_values(env, message):
+    with pytest.raises(ValueError, match=message):
+        Settings.from_env(env)
+
+
+def test_settings_from_env_normalizes_merge_method_and_keeps_defaults():
+    s = Settings.from_env({"GATEKEEPER_MERGE_METHOD": " Rebase ", "POLL_WAIT_MS": "", "HTTP_TIMEOUT_S": "  "})
+    assert s.merge_method == "rebase"
+    assert s.poll_wait_ms == 25_000
+    assert s.http_timeout_s == 60

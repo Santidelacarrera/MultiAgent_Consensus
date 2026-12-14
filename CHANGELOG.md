@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 
 ## [Sin publicar]
 
+### Tercera ronda
+- `npm audit` sin avisos: `overrides` llevan `glob` y `minimatch` (usados sólo por Jest y la cobertura) a versiones
+  corregidas; desaparecen los 18 avisos moderados de herramientas de desarrollo.
+- La imagen de Ollama ya no usa `latest`: versión fija `0.40.22`, configurable con `OLLAMA_IMAGE_TAG`.
+- Dependabot vigila también las imágenes de `docker-compose.yml` y `ecosystem/docker-compose.yml`.
+- El gatekeeper valida su configuración al arrancar, como ya hacía el orquestador: un número mal escrito o fuera de
+  rango (`DEBATE_TIMEOUT_S`, `POLL_WAIT_MS`, `HTTP_TIMEOUT_S`, `GATEKEEPER_MAX_BODY_BYTES`) o un
+  `GATEKEEPER_MERGE_METHOD` distinto de `merge`, `squash` o `rebase` detiene el arranque con un mensaje claro.
+
 ### Cambiado
 - Versión mínima de Node.js: 22 (`engines` en `package.json`). Node 20 dejó de recibir actualizaciones en abril de 2026;
   la CI prueba Node 22 y 24 y la imagen Docker ya usaba Node 22.

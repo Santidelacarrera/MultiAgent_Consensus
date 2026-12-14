@@ -19,6 +19,12 @@ updates:
   - package-ecosystem: docker
     directory: /gatekeeper
     schedule: { interval: monthly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: docker-compose
+    directory: /ecosystem
+    schedule: { interval: monthly }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

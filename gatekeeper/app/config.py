@@ -1,6 +1,7 @@
 """Configuración del gatekeeper a partir de variables de entorno."""
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -13,6 +14,24 @@ def _bool(v: str | None, default: bool) -> bool:
 
 def _csv(v: str | None) -> tuple[str, ...]:
     return tuple(x.strip().lower() for x in (v or "").split(",") if x.strip())
+
+
+MERGE_METHODS = ("merge", "squash", "rebase")
+
+
+def _num(env: Mapping[str, str], name: str, default: float, *, integer: bool = False, minimum: float = 0.0) -> float:
+    """Lee un número de ``env``; si no es válido o es menor que ``minimum`` detiene el arranque con un mensaje claro."""
+    raw = env.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw) if integer else float(raw)
+    except ValueError:
+        kind = "un entero" if integer else "un número"
+        raise ValueError(f"{name} debe ser {kind} (recibido {raw!r})") from None
+    if not math.isfinite(value) or value < minimum:  # NaN, infinito o fuera de rango
+        raise ValueError(f"{name} debe ser >= {minimum:g} (recibido {raw!r})")
+    return value
 
 
 @dataclass(frozen=True)
@@ -48,6 +67,9 @@ class Settings:
     @staticmethod
     def from_env(env: Mapping[str, str]) -> Settings:
         g = env.get
+        merge_method = (g("GATEKEEPER_MERGE_METHOD") or "squash").strip().lower()
+        if merge_method not in MERGE_METHODS:
+            raise ValueError(f"GATEKEEPER_MERGE_METHOD debe ser uno de {', '.join(MERGE_METHODS)} (recibido {merge_method!r})")
         return Settings(
             orchestrator_url=(g("ORCHESTRATOR_URL") or "http://localhost:3000").rstrip("/"),
             orchestrator_api_key=g("ORCHESTRATOR_API_KEY") or None,
@@ -60,11 +82,11 @@ class Settings:
             gitlab_api_url=(g("GITLAB_API_URL") or "https://gitlab.com/api/v4").rstrip("/"),
             status_context=g("STATUS_CONTEXT") or "multiagent-consensus",
             auto_merge=_bool(g("GATEKEEPER_AUTO_MERGE"), False),
-            merge_method=g("GATEKEEPER_MERGE_METHOD") or "squash",
+            merge_method=merge_method,
             request_changes=_bool(g("GATEKEEPER_REQUEST_CHANGES"), False),
             senior_reviewers=_csv(g("GATEKEEPER_SENIOR_REVIEWERS")),
-            debate_timeout_s=float(g("DEBATE_TIMEOUT_S") or 900),
-            poll_wait_ms=int(g("POLL_WAIT_MS") or 25_000),
-            http_timeout_s=float(g("HTTP_TIMEOUT_S") or 60),
-            max_body_bytes=int(g("GATEKEEPER_MAX_BODY_BYTES") or 25 * 1024 * 1024),
+            debate_timeout_s=_num(env, "DEBATE_TIMEOUT_S", 900.0, minimum=1),
+            poll_wait_ms=int(_num(env, "POLL_WAIT_MS", 25_000, integer=True, minimum=0)),
+            http_timeout_s=_num(env, "HTTP_TIMEOUT_S", 60.0, minimum=1),
+            max_body_bytes=int(_num(env, "GATEKEEPER_MAX_BODY_BYTES", 25 * 1024 * 1024, integer=True, minimum=1024)),
         )

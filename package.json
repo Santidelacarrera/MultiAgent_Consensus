@@ -50,5 +50,11 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Santidelacarrera/MultiAgent_Consensus.git"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
