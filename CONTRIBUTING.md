@@ -1,7 +1,8 @@
 # Cómo contribuir
 
 1. Crea una rama desde `main` (`feat/…`, `fix/…`, `chore/…`).
-2. Instala dependencias: `npm ci`, y para Python `pip install -r gatekeeper/requirements-dev.txt` y
+2. Requisitos: Node.js 22 o superior (ver `.nvmrc`; `nvm use` lo selecciona) y Python 3.11 o superior.
+   Instala dependencias: `npm ci`, y para Python `pip install -r gatekeeper/requirements-dev.txt` y
    `pip install -e 'rag_consensus[dev]'`.
 3. Antes de abrir el pull request, ejecuta lo mismo que el CI:
 
