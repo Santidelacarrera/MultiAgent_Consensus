@@ -194,7 +194,7 @@ export abstract class BaseAgent {
     const mine = previous.find((r) => r.agent === this.id);
     if (!mine) return this.position(pr, round);
 
-    let findings: Finding[] = mine.findings.map((f) => ({ ...f }));
+    const findings: Finding[] = mine.findings.map((f) => ({ ...f }));
     const withdrawn = new Set(mine.withdrawnFindingIds);
 
     // 1) Defensas frente a críticas recibidas.

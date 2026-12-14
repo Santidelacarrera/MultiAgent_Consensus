@@ -16,9 +16,9 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Sequence
 
 
 class E2EUnavailable(RuntimeError):
@@ -85,7 +85,7 @@ def start_stack(tenants: Sequence[str] = ("acme", "globex")) -> EngineStack:
         os.chmod(root, 0o755)
         prefix = ["runuser", "-u", "postgres", "--"]
         shutil.chown(root, "postgres")
-    def run(*a: str) -> "subprocess.CompletedProcess[bytes]":
+    def run(*a: str) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run([*prefix, *a], check=True, capture_output=True)
 
     run(str(pg_bin / "initdb"), "-D", str(data), "-A", "trust", "-U", "postgres")

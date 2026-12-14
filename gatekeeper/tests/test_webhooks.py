@@ -1,4 +1,6 @@
 """Tests de integración del gatekeeper: webhooks → orquestador → GitHub/GitLab."""
+import hashlib
+import hmac
 import json
 
 from .conftest import GH_SECRET, GL_TOKEN, SHA, approved_view, comment_payload, gh_post, pr_payload
@@ -275,3 +277,35 @@ def test_superseded_debate_only_updates_status_without_touching_minutes_or_mergi
     assert statuses(world)[-1]["state"] == "failure" and "más reciente" in statuses(world)[-1]["description"]
     assert world.comments == []
     assert world.of("PUT", "/repos/acme/shop/pulls/7/merge") == []
+
+
+# ---------------------------------------------------------------- payloads malformados (firmados) → 400, nunca 500
+
+
+def test_github_malformed_signed_payloads_return_400(make_client, world):
+    c = make_client()
+    broken = pr_payload()
+    del broken["pull_request"]["head"]
+    assert gh_post(c, "pull_request", broken).status_code == 400
+    no_pr = {"action": "opened", "repository": {"full_name": "acme/shop"}}
+    assert gh_post(c, "pull_request", no_pr).status_code == 400
+    bad_comment = {"action": "created", "issue": {"number": 7, "pull_request": {}}, "comment": {"body": "/consensus retry", "user": {}}, "repository": {"full_name": "acme/shop"}}
+    assert gh_post(c, "issue_comment", bad_comment).status_code == 400
+    assert world.calls == []
+
+
+def test_github_non_object_json_returns_400(make_client):
+    raw = b"[1, 2, 3]"
+    sig = "sha256=" + hmac.new(GH_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+    r = make_client().post("/webhooks/github", content=raw, headers={"x-github-event": "pull_request", "x-hub-signature-256": sig})
+    assert r.status_code == 400
+
+
+def test_gitlab_malformed_payload_returns_400(make_client, world):
+    c = make_client()
+    broken = mr_payload()
+    del broken["object_attributes"]["iid"]
+    assert gl_post(c, "Merge Request Hook", broken).status_code == 400
+    r = c.post("/webhooks/gitlab", content="[]", headers={"x-gitlab-event": "Merge Request Hook", "x-gitlab-token": GL_TOKEN})
+    assert r.status_code == 400
+    assert world.calls == []

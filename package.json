@@ -10,34 +10,45 @@
     "start": "node dist/orchestrator/src/main.js",
     "start:dev": "ts-node orchestrator/src/main.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
     "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage",
     "test:py": "cd gatekeeper && python3 -m pytest -q",
     "demo": "ts-node orchestrator/src/demo/run_scenarios.ts",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.0",
-    "@nestjs/core": "^11.1.0",
-    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
     "ioredis": "^5.4.0",
     "pg": "^8.13.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
   "devDependencies": {
-    "@nestjs/testing": "^11.1.0",
+    "@eslint/js": "^9.39.5",
+    "@nestjs/testing": "^11.2.12",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
     "@types/supertest": "^6.0.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "jest": "^30.5.2",
     "pg-mem": "^3.0.5",
     "supertest": "^7.0.0",
     "ts-jest": "^29.4.14",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.75.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Santidelacarrera/MultiAgent_Consensus.git"
   }
 }

@@ -24,7 +24,7 @@ class RunRecord:
         return json.dumps(asdict(self), ensure_ascii=False)
 
     @staticmethod
-    def from_json(raw: str) -> "RunRecord":
+    def from_json(raw: str) -> RunRecord:
         d = json.loads(raw)
         d["citations"] = tuple(d.get("citations", ()))
         return RunRecord(**d)
@@ -107,5 +107,5 @@ class RedisStore:
     async def ping(self) -> bool:
         try:
             return bool(await self._r.ping())
-        except Exception:  # noqa: BLE001
+        except Exception:
             return False

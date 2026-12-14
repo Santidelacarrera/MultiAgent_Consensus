@@ -2,11 +2,22 @@ name: CI
 
 on:
   push:
+    branches: [main, "claude/awesome-wright-jqvf8s"]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   orchestrator:
+    name: Orquestador (lint, tipos, tests, build, auditoría)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,12 +26,19 @@ jobs:
           cache: npm
       - run: sudo apt-get update && sudo apt-get install -y redis-tools redis-server
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+      # Dependencias de producción: cero avisos altos o críticos.
+      - run: npm audit --omit=dev --audit-level=high
+      # Árbol completo (incluye herramientas de desarrollo): sin avisos altos o críticos.
+      - run: npm audit --audit-level=high
 
   gatekeeper:
+    name: Gatekeeper (ruff, mypy, pytest, pip-audit)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: gatekeeper
@@ -32,17 +50,24 @@ jobs:
           cache: pip
           cache-dependency-path: gatekeeper/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      - run: ruff check --config ../ruff.toml .
+      - run: python -m mypy app
       - run: python -m pytest -q
+      - run: pip-audit -r requirements.txt
 
   compose:
+    name: Docker Compose (config y build)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: docker compose --env-file .env.example config --quiet
       - run: docker compose --env-file .env.example build
 
   rag-consensus:
+    name: rag_consensus (ruff, mypy, pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: rag_consensus
@@ -52,12 +77,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e '.[dev]'
+      - run: ruff check --config ../ruff.toml .
       - run: python -m mypy --strict src tests
       - run: python -m pytest -q
+      - run: pip-audit --skip-editable
 
   rag-consensus-e2e:
+    name: rag_consensus E2E (ContextRAG_Engine real)
     # Contra el servicio REAL ContextRAG_Engine + PostgreSQL real (instalado en los runners de GitHub)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: rag_consensus
@@ -70,8 +99,10 @@ jobs:
       - run: ./scripts/run_e2e.sh
 
   ecosystem:
+    name: Ecosistema (validación estática)
     # Stack unificado "Segundo Cerebro": validación estática (el E2E con contenedores se lanza con ecosystem/scripts/run_e2e_stack.sh)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: ecosystem

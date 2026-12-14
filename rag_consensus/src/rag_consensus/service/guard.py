@@ -34,7 +34,7 @@ def sign(key: bytes, tenant: str, request_id: str, timestamp: str, method: str, 
 class GuardIdentity:
     """Resultado de una verificación correcta."""
 
-    __slots__ = ("tenant", "request_id", "timestamp")
+    __slots__ = ("request_id", "tenant", "timestamp")
 
     def __init__(self, tenant: str, request_id: str, timestamp: int) -> None:
         self.tenant, self.request_id, self.timestamp = tenant, request_id, timestamp

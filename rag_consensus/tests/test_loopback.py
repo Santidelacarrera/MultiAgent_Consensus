@@ -3,21 +3,21 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Iterator
 
 import pytest
 
 from rag_consensus import ConsensusOrchestrator, RagClient, RagClientConfig, Verdict
 
-from .helpers import POLICY_TEXT, REQUEST, rag_body, run
+from .helpers import REQUEST, rag_body, run
 
 received: list[dict[str, object]] = []
 mode = {"value": "ok"}
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         length = int(self.headers.get("content-length", "0"))
         body = json.loads(self.rfile.read(length))
         received.append({"path": self.path, "auth": self.headers.get("x-api-key"), "tenant": self.headers.get("x-tenant"), "body": body})

@@ -20,7 +20,7 @@ from rag_consensus.service.app import create_app
 from rag_consensus.service.settings import ServiceSettings
 from rag_consensus.service.stores import MemoryStore
 
-from .helpers import POLICY_TEXT, TENANT, fragment, rag_body
+from .helpers import fragment, rag_body
 
 KEY = b"k" * 40
 TOKEN = "t" * 32
@@ -270,7 +270,7 @@ def test_consensus_run_persists_and_is_scoped_to_the_tenant() -> None:
 
 
 def test_consensus_run_blocked_answer_is_stored_without_the_draft() -> None:
-    client, _, _, store = build(Rag(lambda req: httpx.Response(200, json=rag_body(draft="Cifra inventada de 999 días. [1]"))))
+    client, _, _, _ = build(Rag(lambda req: httpx.Response(200, json=rag_body(draft="Cifra inventada de 999 días. [1]"))))
     run = signed(client, "POST", "/v1/consensus/run", {"task": "¿plazo de devolución de los pedidos?"}).json()
     assert run["verdict"] == "REJECTED" and run["answer"] is None
     stored = signed(client, "GET", f"/v1/consensus/runs/{run['run_id']}").json()

@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { CLEAN_PR, FAKE_AWS_KEY, makePr } from '../../agents/__tests__/fixtures';
 import { AppModule } from '../src/app.module';
+import { applySecurityHeaders } from '../src/api/security_headers';
 import { MemoryBus } from '../src/bus/memory_bus';
 import { MemoryStore } from '../src/store/memory_store';
 
@@ -14,6 +15,7 @@ async function boot(overrides = {}): Promise<{ app: INestApplication; store: Mem
   }).compile();
   const app = mod.createNestApplication<NestExpressApplication>({ bodyParser: false });
   app.useBodyParser('json', { limit: '12mb' });
+  applySecurityHeaders(app);
   await app.init();
   return { app, store };
 }
@@ -29,6 +31,15 @@ describe('API HTTP del orquestador', () => {
   it('GET /health', async () => {
     ({ app } = await boot());
     await request(app.getHttpServer()).get('/health').expect(200, { status: 'ok', service: 'multiagent-consensus-orchestrator' });
+  });
+
+  it('envía cabeceras de seguridad y no revela el framework', async () => {
+    ({ app } = await boot());
+    const res = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
   });
 
   it('POST /v1/debates → 202, y GET con waitMs devuelve la decisión y la minuta', async () => {

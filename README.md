@@ -429,13 +429,15 @@ Variables del **orquestador**:
 
 | Variable | Defecto | Descripción |
 |----------|---------|-------------|
-| `PORT` | `3000` | Puerto HTTP |
+| `NODE_ENV` | — | Con `production` (la imagen Docker lo fija) se exigen `BUS_SECRET` (≥ 16 caracteres) y `ORCHESTRATOR_API_KEY` |
+| `PORT` | `3000` | Puerto HTTP (entero 1–65535) |
 | `BUS_BACKEND` | `redis` | `redis` o `memory` |
 | `REDIS_URL` | `redis://localhost:6379` | Redis Streams |
 | `DATABASE_URL` | — | PostgreSQL; sin ella se usa almacenamiento en memoria |
 | `BUS_SECRET` | — (obligatorio en producción) | Deriva las claves HMAC de los agentes |
-| `ORCHESTRATOR_API_KEY` | — | Si se define, protege `/v1/*` |
-| `MAX_ROUNDS` | `3` | Rondas antes de escalar |
+| `ORCHESTRATOR_API_KEY` | — (obligatorio en producción) | Protege `/v1/*` y `/metrics` |
+| `ALLOW_UNAUTHENTICATED_API` | `false` | Sólo si la red ya está aislada: permite arrancar en producción sin API key |
+| `MAX_ROUNDS` | `3` | Rondas antes de escalar (entero ≥ 1) |
 | `MAX_CONCURRENT_DEBATES` | `4` | Debates simultáneos; el resto espera en cola |
 | `VETO_ON_CRITICAL` | `true` | Un hallazgo crítico verificado veta el merge |
 | `MONTHLY_BUDGET_USD` | `1000` | Umbral de incremento de coste (FinOps) |
@@ -444,6 +446,9 @@ Variables del **orquestador**:
 | `LLM_PROVIDER` | `none` | `none` · `claude` · `ollama` |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | — / `claude-sonnet-5-5` | Proveedor Claude |
 | `OLLAMA_HOST`, `OLLAMA_MODEL` | `http://localhost:11434` / `llama3.1` | Proveedor Ollama |
+
+Los valores numéricos se validan al arrancar: un decimal o un valor fuera de rango detiene el proceso con un mensaje claro
+en lugar de recortarse en silencio.
 
 Variables del **gatekeeper**: ver `.env.example` (`GITHUB_*`, `GITLAB_*`, `GATEKEEPER_AUTO_MERGE`,
 `GATEKEEPER_REQUEST_CHANGES`, `GATEKEEPER_SENIOR_REVIEWERS`, `DEBATE_TIMEOUT_S`, `ORCHESTRATOR_PUBLIC_URL`).
@@ -505,23 +510,33 @@ Las pruebas de firma se verificaron por mutación: con `verifyResponse` forzado 
 ## Desarrollo y tests
 
 ```bash
-npm install
+npm ci
+npm run check                # lint + typecheck + tests + build (lo mismo que el CI)
+npm run lint                 # ESLint (typescript-eslint), sin avisos
 npm run typecheck
+npm run test:coverage        # Jest con umbral de cobertura (falla si baja)
 npm run audit                # npm audit (nivel high, incluye dependencias de desarrollo)
 npm run demo                 # demo E2E con agentes simulados
 npm test                     # Jest: agentes, consenso, motor de debate, API HTTP, Redis Streams real, PostgreSQL real + pg-mem
 
 cd gatekeeper
 python3 -m pip install -r requirements-dev.txt
-python3 -m pytest -q         # webhooks, firmas, política, comandos humanos, GitHub/GitLab simulados
+ruff check --config ../ruff.toml .
+python3 -m mypy app          # modo estricto (mypy.ini)
+python3 -m pytest -q         # webhooks, firmas, payloads malformados, política, comandos humanos, GitHub/GitLab simulados
 
 cd ../rag_consensus          # conector RAG + comité (ver rag_consensus/README.md)
-python3 -m pip install -e '.[dev]' && python3 -m pytest -q && python3 -m mypy --strict src tests
+python3 -m pip install -e '.[dev]'
+ruff check --config ../ruff.toml . && python3 -m mypy --strict src tests && python3 -m pytest -q
 ```
 
 - Los tests de Redis y de PostgreSQL arrancan un `redis-server` y un PostgreSQL efímeros (si los binarios no están instalados, se omiten con un aviso; PostgreSQL además se prueba con `pg-mem`).
 - `npm run build && npm start` ejecuta el orquestador compilado.
-- CI: `.github/workflows/ci.yml` (Node con `redis-server` efímero, Python y validación/build de Compose).
+- CI: `.github/workflows/ci.yml` (Node: lint, tipos, tests con cobertura, build y `npm audit`; Python: ruff, mypy, pytest y
+  `pip-audit`; validación/build de Compose). Permisos mínimos (`contents: read`) y cancelación de ejecuciones obsoletas.
+- Dependabot (`.github/dependabot.yml`) propone actualizaciones semanales de npm y pip, y mensuales de Docker y Actions.
+- Cómo contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md). Cómo reportar vulnerabilidades: [`SECURITY.md`](SECURITY.md).
+  Historial de cambios: [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -537,3 +552,9 @@ python3 -m pip install -e '.[dev]' && python3 -m pytest -q && python3 -m mypy --
   `docker compose up` no se han podido construir en el entorno de desarrollo (sin daemon de Docker): `docker compose config` valida el fichero.
 - Un único orquestador coordina el debate (sin alta disponibilidad activa-activa); los debates `running` huérfanos tras un
   reinicio se marcan como `error` y el gatekeeper puede reenviarlos.
+
+---
+
+## Licencia
+
+MIT. Ver [`LICENSE`](LICENSE).

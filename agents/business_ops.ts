@@ -50,7 +50,7 @@ interface CostItem {
 }
 
 const COUNT_KEYS = /\b(?:count|desired_count|desiredCount|desired_capacity|node_count|min_size)\s*[:=]\s*(\d+)/;
-const INSTANCE_RE = /\b(?:instance_type|instance_class|node_type|InstanceType|instanceType|DBInstanceClass)\s*[:=]\s*["']?([A-Za-z0-9.\-]+)["']?/;
+const INSTANCE_RE = /\b(?:instance_type|instance_class|node_type|InstanceType|instanceType|DBInstanceClass)\s*[:=]\s*["']?([A-Za-z0-9.-]+)["']?/;
 /** Réplicas de pods en línea base (maxReplicas no cuenta: es techo, no consumo base). */
 const REPLICAS_RE = /\b(replicas|minReplicas)\s*[:=]\s*(\d+)/;
 const STORAGE_RE = /\b(allocated_storage|volume_size|disk_size_gb|size_gb)\s*[:=]\s*["']?(\d+)/;

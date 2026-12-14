@@ -22,8 +22,9 @@ import json
 import logging
 import math
 import re
+from collections.abc import Awaitable, Callable, Mapping
 from types import TracebackType
-from typing import Awaitable, Callable, Mapping, Protocol
+from typing import Protocol
 
 import httpx
 
@@ -69,7 +70,7 @@ class RagClient:
             transport=transport,
         )
 
-    async def __aenter__(self) -> "RagClient":
+    async def __aenter__(self) -> RagClient:
         return self
 
     async def __aexit__(self, et: type[BaseException] | None, e: BaseException | None, tb: TracebackType | None) -> None:

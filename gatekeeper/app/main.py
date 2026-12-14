@@ -6,6 +6,7 @@ import hmac
 import json
 import logging
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -32,6 +33,14 @@ def verify_github_signature(secret: str, body: bytes, header: str) -> bool:
     return hmac.compare_digest(expected, header or "")
 
 
+def _build(fn: Any) -> Any:
+    """Construye la referencia del PR convirtiendo campos ausentes o mal tipados en un 400 (no un 500)."""
+    try:
+        return fn()
+    except (KeyError, TypeError, AttributeError) as e:
+        raise HTTPException(400, f"payload incompleto: falta o es inválido {e}") from e
+
+
 def create_app(settings: Settings | None = None, transport: httpx.BaseTransport | None = None) -> FastAPI:
     """Construye la aplicación. `transport` permite inyectar un transporte HTTP (tests)."""
     settings = settings or Settings.from_env(os.environ)
@@ -47,7 +56,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
     service = GateService(settings, orchestrator, vcs_factory)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         orchestrator.close()
 
@@ -72,8 +81,10 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
         event = request.headers.get("x-github-event", "")
         try:
             payload: dict[str, Any] = json.loads(raw)
-        except json.JSONDecodeError:
-            raise HTTPException(400, "JSON inválido")
+        except json.JSONDecodeError as e:
+            raise HTTPException(400, "JSON inválido") from e
+        if not isinstance(payload, dict):
+            raise HTTPException(400, "el payload debe ser un objeto JSON")
 
         if event == "ping":
             return JSONResponse({"status": "pong"})
@@ -81,10 +92,12 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
         if event == "pull_request":
             if payload.get("action") not in GITHUB_PR_ACTIONS:
                 return JSONResponse({"status": "ignored", "reason": f"acción {payload.get('action')}"})
-            pr = payload["pull_request"]
+            pr = payload.get("pull_request")
+            if not isinstance(pr, dict):
+                raise HTTPException(400, "payload incompleto: falta pull_request")
             if pr.get("draft"):
                 return JSONResponse({"status": "ignored", "reason": "draft"})
-            ref = PrRef(
+            ref = _build(lambda: PrRef(
                 provider="github",
                 repo=payload["repository"]["full_name"],
                 number=pr["number"],
@@ -93,8 +106,8 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
                 author=(pr.get("user") or {}).get("login", ""),
                 base_branch=(pr.get("base") or {}).get("ref", ""),
                 description=pr.get("body") or "",
-                labels=tuple(l["name"] for l in pr.get("labels", [])),
-            )
+                labels=tuple(lbl["name"] for lbl in pr.get("labels", [])),
+            ))
             background.add_task(service.process_pr, ref)
             return JSONResponse({"status": "accepted", "pr": ref.pr_id}, status_code=202)
 
@@ -105,8 +118,9 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
             is_bot = (comment.get("user") or {}).get("type") == "Bot"
             if payload.get("action") != "created" or "pull_request" not in issue or is_bot or not body.lstrip().lower().startswith(COMMAND_PREFIX):
                 return JSONResponse({"status": "ignored"})
-            ref = PrRef(provider="github", repo=payload["repository"]["full_name"], number=issue["number"])
-            background.add_task(service.handle_command, ref, comment["user"]["login"], body)
+            ref = _build(lambda: PrRef(provider="github", repo=payload["repository"]["full_name"], number=issue["number"]))
+            login = _build(lambda: comment["user"]["login"])
+            background.add_task(service.handle_command, ref, login, body)
             return JSONResponse({"status": "accepted", "command": True}, status_code=202)
 
         return JSONResponse({"status": "ignored", "reason": f"evento {event}"})
@@ -122,8 +136,10 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
             raise HTTPException(401, "token inválido")
         try:
             payload: dict[str, Any] = json.loads(await request.body())
-        except json.JSONDecodeError:
-            raise HTTPException(400, "JSON inválido")
+        except json.JSONDecodeError as e:
+            raise HTTPException(400, "JSON inválido") from e
+        if not isinstance(payload, dict):
+            raise HTTPException(400, "el payload debe ser un objeto JSON")
         event = request.headers.get("x-gitlab-event", "")
         project = payload.get("project") or {}
 
@@ -135,7 +151,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
                 return JSONResponse({"status": "ignored", "reason": f"acción {action}"})
             if attrs.get("draft") or attrs.get("work_in_progress"):
                 return JSONResponse({"status": "ignored", "reason": "draft"})
-            ref = PrRef(
+            ref = _build(lambda: PrRef(
                 provider="gitlab",
                 repo=project["path_with_namespace"],
                 number=attrs["iid"],
@@ -144,9 +160,9 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
                 author=(payload.get("user") or {}).get("username", ""),
                 base_branch=attrs.get("target_branch", ""),
                 description=attrs.get("description") or "",
-                labels=tuple(l.get("title", "") for l in payload.get("labels", [])),
+                labels=tuple(lbl.get("title", "") for lbl in payload.get("labels", [])),
                 project_id=project.get("id"),
-            )
+            ))
             background.add_task(service.process_pr, ref)
             return JSONResponse({"status": "accepted", "pr": ref.pr_id}, status_code=202)
 
@@ -156,7 +172,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
             mr = payload.get("merge_request")
             if attrs.get("noteable_type") != "MergeRequest" or not mr or not body.lstrip().lower().startswith(COMMAND_PREFIX):
                 return JSONResponse({"status": "ignored"})
-            ref = PrRef(provider="gitlab", repo=project["path_with_namespace"], number=mr["iid"], project_id=project.get("id"))
+            ref = _build(lambda: PrRef(provider="gitlab", repo=project["path_with_namespace"], number=mr["iid"], project_id=project.get("id")))
             background.add_task(service.handle_command, ref, (payload.get("user") or {}).get("username", ""), body)
             return JSONResponse({"status": "accepted", "command": True}, status_code=202)
 

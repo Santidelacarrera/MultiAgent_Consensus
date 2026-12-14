@@ -1,8 +1,8 @@
 """Configuración del gatekeeper a partir de variables de entorno."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
 
 
 def _bool(v: str | None, default: bool) -> bool:
@@ -44,7 +44,7 @@ class Settings:
     http_timeout_s: float = 60.0
 
     @staticmethod
-    def from_env(env: Mapping[str, str]) -> "Settings":
+    def from_env(env: Mapping[str, str]) -> Settings:
         g = env.get
         return Settings(
             orchestrator_url=(g("ORCHESTRATOR_URL") or "http://localhost:3000").rstrip("/"),
