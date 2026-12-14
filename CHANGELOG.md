@@ -10,7 +10,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). E
 - Gatekeeper: límite de tamaño del cuerpo de los webhooks (`GATEKEEPER_MAX_BODY_BYTES`, 25 MiB por defecto) con `413`,
   comprobado antes de leer el cuerpo entero.
 - `docker compose`: orquestador y gatekeeper con `no-new-privileges` y sin capacidades de Linux (`cap_drop: ALL`).
-- CI: matriz Node 22/24 y Python 3.11/3.12/3.13, y análisis CodeQL semanal y en cada PR (JavaScript/TypeScript y Python).
+- CI: matriz Node 22/24 y Python 3.11/3.12/3.13, análisis CodeQL semanal y en cada PR (JavaScript/TypeScript y Python),
+  acciones actualizadas a versiones que ya no usan Node 20 y `setuptools` al día antes de `pip-audit`.
 - `.editorconfig` y `.nvmrc`.
 - Los tests de carga ya no generan avisos `MaxListenersExceededWarning`.
 
